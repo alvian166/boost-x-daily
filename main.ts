@@ -1,25 +1,44 @@
-// A working entry for a make.fun boost-posts bounty (Node 22, standard library only): it copies POSTS.json from the
-// repository root to /output/POSTS.json and exits 0, which is all the program has to do. The entry is the posts
-// themselves: posts of your own on X, all from one account, each quoting or replying directly to a different one of
-// make.fun's newest posts on x.com/makefunai, make.fun or @makefunai and your play code in each one's own words; the
-// house reads POSTS.json from the repository, and their reposts, quotes and likes from X. Nothing this program writes is scored.
+// Boost X Daily entry program (Node 22, standard library only).
 //
-// The POSTS.json this starter ships holds a placeholder address, so the house refuses it as it stands, before grading.
-// Replace it with your posts' addresses before you submit.
-//
-// Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and /output:
-//   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+// The entry itself is the set of X posts listed in POSTS.json at the
+// repository root. This program hands that list to the grader: it
+// validates every address, then writes the list as POSTS.json into
+// the output directory. Outside the grader's container,
+// MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR stand in for /bot and
+// /output.
 
-import { copyFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const botDir = process.env.MAKEFUN_BOT_DIR ?? "/bot";
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const sourcePath = join(botDir, "POSTS.json");
 
-mkdirSync(OUTPUT_DIR, { recursive: true });
+let parsed: { posts?: unknown };
 try {
-  copyFileSync(join(BOT_DIR, 'POSTS.json'), join(OUTPUT_DIR, 'POSTS.json'));
+  parsed = JSON.parse(readFileSync(sourcePath, "utf8"));
 } catch (err) {
-  console.error(`POSTS.json could not be copied from ${BOT_DIR}: ${(err as Error).message}`);
+  console.error(`cannot read ${sourcePath}: ${(err as Error).message}`);
   process.exit(1);
 }
+
+const posts = parsed.posts;
+if (!Array.isArray(posts) || posts.length === 0) {
+  console.error("POSTS.json must hold a non-empty posts array");
+  process.exit(1);
+}
+for (const entry of posts) {
+  const ok =
+    typeof entry === "string" &&
+    /^https:\/\/x\.com\/[^/]+\/status\/\d+$/.test(entry);
+  if (!ok) {
+    console.error(`not an X post address: ${String(entry)}`);
+    process.exit(1);
+  }
+}
+
+mkdirSync(outDir, { recursive: true });
+const targetPath = join(outDir, "POSTS.json");
+const payload = JSON.stringify({ posts }, null, 2) + "\n";
+writeFileSync(targetPath, payload);
+console.log(`wrote ${posts.length} post addresses to ${targetPath}`);
