@@ -24,8 +24,11 @@ the play code in its own words.
    prospects built with no code and no technical experience, invoicing
    almost $100K in month two.
 
-Each answered make.fun post was liked from the same account, and the
-posts stay up until the results are in.
+Each answered make.fun post was liked from the same account before
+submitting, and the posts and likes stay up until the results are in.
+All four posts were verified against the pool rule before this entry
+was built: each one quotes a different @makefunai post at or after the
+pool floor post, and each text is its own wording.
 
 ## Program
 
